@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>BOM Processing Tool</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: "Century Gothic", Calibri, Arial, sans-serif;
+    font-size: 10pt;
+    background: #ffffff;
+}
+
+/* ===== TOOLBAR ===== */
+.toolbar {
+    display: flex;
+    gap: 8px;
+    padding: 6px;
+    border-bottom: 1px solid #7f7f7f;
+    background: #f3f3f3;
+}
+
+.btn {
+    height: 32px;
+    min-width: 120px;
+    border: 1px solid #7f7f7f;
+    font-size: 10pt;
+    cursor: pointer;
+    background: #e6e6e6;
+}
+
+.btn:hover {
+    background: #d9d9d9;
+}
+
+/* ===== TABLE ===== */
+.table-container {
+    height: calc(100vh - 45px);
+    overflow: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+thead th {
+    background: #d9ead3;
+    border: 1px solid #7f7f7f;
+    padding: 4px 6px;
+    font-weight: bold;
+    text-align: left;
+}
+
+td {
+    border: 1px solid #bfbfbf;
+    padding: 3px 6px;
+    height: 22px;
+    vertical-align: middle;
+}
+
+th, td {
+    font-family: "Century Gothic", Calibri, Arial, sans-serif;
+    font-size: 10pt;
+}
+
+/* Focus giống Excel */
+td[contenteditable="true"]:focus {
+    outline: none;
+    box-shadow: inset 0 0 0 2px #4a86e8;
+}
+#splitScreen {
+    position: fixed;
+    inset: 0;
+    background: #ffffff;
+    z-index: 999;
+    display: flex;
+    flex-direction: column;
+    font-family: "Bahnschrift Light", "Century Gothic", Calibri, Arial, sans-serif;
+    font-size: 10pt;
+}
+
+.split-header {
+    height: 36px;
+    background: rgb(0,51,102);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    font-weight: bold;
+}
+
+.split-header button {
+    background: none;
+    border: none;
+    color: #fff;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.split-table-container {
+    flex: 1;
+    overflow: auto;
+}
+
+#splitTable {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+#splitTable th {
+    background: rgb(0,51,102);
+    color: #fff;
+    border: 1px solid #444;
+    padding: 4px 6px;
+    text-align: left;
+}
+
+#splitTable td {
+    border: 1px solid #bfbfbf;
+    padding: 3px 6px;
+}
+
+.invalid {
+    background: rgb(255,0,0);
+    color: #fff;
+}
+
+.split-footer {
+    padding: 6px;
+    border-top: 1px solid #aaa;
+    text-align: right;
+}
+.split-header button {
+    background: none;
+    border: 1px solid #fff;
+    color: #fff;
+    font-size: 12px;
+    margin-left: 6px;
+    padding: 2px 8px;
+    cursor: pointer;
+}
+/* ===== UNIFIED PROFESSIONAL BUTTON SYSTEM ===== */
+.btn-ui {
+    font-family: "Century Gothic", Calibri, Arial, sans-serif;
+    font-size: 10pt;
+    height: 30px;
+    padding: 0 14px;
+    min-width: 96px;
+
+    border-radius: 6px;
+    border: 1px solid #9aa0a6;
+
+    background: linear-gradient(#ffffff, #eaeaea);
+    color: #1f1f1f;
+
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.btn-ui:hover {
+    background: linear-gradient(#f0f6ff, #dbe9ff);
+    border-color: #4a86e8;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+}
+
+.btn-ui:active {
+    transform: translateY(1px);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.18);
+}
+
+/* ===== PRIMARY BUTTON (BOM SPLIT) ===== */
+.btn-primary {
+    font-weight: bold;
+    background: linear-gradient(#eaf2ff, #d6e6ff);
+    border-color: #4a86e8;
+}
+
+/* ===== HEADER BUTTON (BACK / CLOSE) ===== */
+.btn-header-ui {
+    height: 26px;
+    padding: 0 12px;
+    font-size: 10pt;
+
+    border-radius: 5px;
+    border: 1px solid rgba(255,255,255,0.55);
+    background: rgba(255,255,255,0.18);
+    color: #ffffff;
+
+    cursor: pointer;
+}
+
+.btn-header-ui:hover {
+    background: rgba(255,255,255,0.32);
+}
+#excelPopup {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+}
+
+.excel-box {
+    width: 90%;
+    height: 85%;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    border-radius: 8px;
+}
+
+.excel-header {
+    height: 36px;
+    background: rgb(0,51,102);
+    color: #fff;
+    padding: 0 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.excel-table-wrap {
+    flex: 1;
+    overflow: auto;
+}
+
+#excelTable {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: "Century Gothic", Calibri, Arial, sans-serif;
+    font-size: 10pt;
+}
+
+#excelTable th, #excelTable td {
+    border: 1px solid #bfbfbf;
+    padding: 4px 6px;
+}
+
+#excelTable th {
+    background: #e2efda;
+    cursor: context-menu;
+}
+
+.excel-footer {
+    padding: 8px;
+    text-align: right;
+}
+/* ===== FUNCTION BUTTON COLORS ===== */
+.btn-pre {
+    background: linear-gradient(#fff7ed, #ffedd5);
+    border-color: #fb923c;
+    color: #7c2d12;
+    font-weight: bold;
+}
+
+.btn-pre:hover {
+    background: linear-gradient(#ffedd5, #fed7aa);
+}
+
+.btn-split {
+    background: linear-gradient(#ecfeff, #cffafe);
+    border-color: #06b6d4;
+    color: #164e63;
+    font-weight: bold;
+}
+
+.btn-split:hover {
+    background: linear-gradient(#cffafe, #a5f3fc);
+}
+
+.btn-format {
+    background: linear-gradient(#f0fdf4, #dcfce7);
+    border-color: #22c55e;
+    color: #14532d;
+    font-weight: bold;
+}
+
+.btn-format:hover {
+    background: linear-gradient(#dcfce7, #bbf7d0);
+}
+
+.btn-check {
+    background: linear-gradient(#fef2f2, #fee2e2);
+    border-color: #ef4444;
+    color: #7f1d1d;
+    font-weight: bold;
+}
+
+.btn-check:hover {
+    background: linear-gradient(#fee2e2, #fecaca);
+}
+/* ===== EXCEL TABLE STYLE – LIGHT BLUE (LIKE TABLE STYLE LIGHT 20) ===== */
+#dataTable {
+    border-collapse: collapse;
+    table-layout: fixed;
+    width: 100%;
+}
+
+/* HEADER */
+#dataTable thead th {
+    background: linear-gradient(#ddebf7, #bdd7ee);
+    color: #000;
+    border: 1px solid #9dc3e6;
+    padding: 6px;
+    font-weight: bold;
+    text-align: left;
+}
+
+/* BODY CELLS */
+#dataTable tbody td {
+    border: 1px solid #bdd7ee;
+    padding: 4px 6px;
+    height: 22px;
+    background: #ffffff;
+}
+
+/* BANDED ROWS */
+#dataTable tbody tr:nth-child(even) td {
+    background: #f2f7fd;
+}
+
+/* HOVER ROW (LIKE EXCEL) */
+#dataTable tbody tr:hover td {
+    background: #e8f1fb;
+}
+
+/* ACTIVE CELL (FOCUS) */
+#dataTable td[contenteditable="true"]:focus {
+    outline: none;
+    background: #fff2cc;
+    box-shadow: inset 0 0 0 2px #4a86e8;
+}
+
+/* HEADER BORDER BOTTOM STRONG */
+#dataTable thead tr {
+    border-bottom: 2px solid #5b9bd5;
+}
+/* ===== SMD / THD SUMMARY ===== */
+.summary-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-left: 16px;
+    font-size: 10pt;
+}
+
+.summary-box .sum {
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-weight: 600;
+    border: 1px solid;
+}
+
+.summary-box .smd {
+    background: #e8f1fb;
+    color: #0b5394;
+    border-color: #9dc3e6;
+}
+
+.summary-box .thd {
+    background: #fde9d9;
+    color: #783f04;
+    border-color: #f4b183;
+}
+.check-box {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    font-size: 10pt;
+}
+
+.result {
+    padding: 4px 14px;
+    border-radius: 6px;
+    font-weight: bold;
+    border: 1px solid;
+}
+
+.result.ok {
+    background: #e2efda;
+    color: #215e21;
+    border-color: #70ad47;
+}
+
+.result.ng {
+    background: #fde9d9;
+    color: #7f1d1d;
+    border-color: #c65911;
+}
+.row-mismatch {
+    background: #fff2cc !important; /* vàng nhạt kiểu Excel */
+}
+
+.split-mismatch {
+    background: #f4cccc !important; /* đỏ nhạt */
+}
+/* ===== EXCEL-LIKE COMMENT INDICATOR ===== */
+.qty-error {
+    position: relative;
+}
+
+/* Red triangle */
+.qty-error::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 0;
+    height: 0;
+    border-top: 10px solid red;
+    border-left: 10px solid transparent;
+}
+
+/* Tooltip */
+.qty-error:hover::before {
+    content: attr(data-comment);
+    position: absolute;
+    top: 22px;
+    right: 0;
+    background: #fff;
+    border: 1px solid #c00000;
+    color: #000;
+    padding: 6px 8px;
+    font-size: 10pt;
+    white-space: nowrap;
+    z-index: 2000;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- ===== TOOLBAR ===== -->
+<div class="toolbar">
+    <div style="display:flex; gap:8px;">
+	<button class="btn-ui" onclick="openExcel()">📂 Select BOM</button>
+		<input type="file" id="excelInput" accept=".xlsx,.xls" hidden>
+        <button class="btn-ui btn-pre" onclick="handlingPunctuation()">🧹 PreProcessing</button>
+	<button class="btn-ui btn-split" onclick="openSplitMode()">✂ Split</button>
+	<button class="btn-ui btn-format" onclick="dataFormat()">🧩 Data Format</button>
+	<button class="btn-ui btn-check" onclick="dataCheck()">✔ Data Check</button>
+	<div class="summary-box">
+    		<span class="sum smd">SMD: <b id="totalSMD">0</b></span>
+    		<span class="sum thd">THD: <b id="totalTHD">0</b></span>
+		<span class="sum smd">SMD Split: <b id="totalSMD_Split">0</b></span>
+		<span class="sum thd">THD Split: <b id="totalTHD_Split">0</b></span>
+		<span id="compareResult" class="result ok">OK</span>
+	</div>
+    </div>
+
+    <div style="margin-left:auto;">
+        <button class="btn-ui btn-primary" onclick="goToSplitScreen()">⇄ BOM Split</button>
+    </div>
+</div>
+
+
+<!-- ===== TABLE ===== -->
+<div class="table-container">
+<table id="dataTable">
+    <thead>
+        <tr>
+            <th style="width:220px">Trung Nam EMS P/N</th>
+            <th style="width:220px">Manufacturer P/N</th>
+            <th style="width:300px">Designator Coordinates</th>
+            <th>Memo</th>
+            <th style="width:80px">Q'ty</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td contenteditable="true"></td>
+            <td contenteditable="true"></td>
+            <td contenteditable="true"></td>
+            <td contenteditable="true"></td>
+            <td contenteditable="true"></td>
+        </tr>
+    </tbody>
+</table>
+</div>
+<!-- ===== SPLIT SCREEN ===== -->
+<div id="splitScreen" style="display:none">
+    <div class="split-header">
+        <span>BOM Split</span>
+        <div>
+            <button class="btn-header-ui" onclick="backToMain()">← Back</button>
+            <button onclick="closeSplit()">✕</button>
+        </div>
+    </div>
+
+    <div class="split-table-container">
+        <table id="splitTable">
+            <thead>
+                <tr>
+                    <th>Trung Nam EMS P/N</th>
+                    <th>Manufacturer P/N</th>
+                    <th>RefDesignator</th>
+                    <th>Description</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+    <!-- ✅ FOOTER ĐÚNG CHỖ -->
+    <div class="split-footer">
+        <div class="check-box">
+            <div>
+                <b>SMD</b> :
+                Before <span id="chkSMD_Before">0</span> →
+                After <span id="chkSMD_After">0</span>
+            </div>
+            <div>
+                <b>THD</b> :
+                Before <span id="chkTHD_Before">0</span> →
+                After <span id="chkTHD_After">0</span>
+            </div>
+            <div id="splitResult" class="result">OK</div>
+        </div>
+
+        <button class="btn-ui" onclick="copySplit()">⧉ Copy All</button>
+    </div>
+</div>
+<div id="excelPopup" style="display:none">
+    <div class="excel-box">
+        <div class="excel-header">
+            <span>Excel BOM Preview</span>
+            <button onclick="closeExcel()">✕</button>
+        </div>
+
+        <div class="excel-table-wrap">
+            <table id="excelTable"></table>
+        </div>
+
+        <div class="excel-footer">
+            <button class="btn-ui btn-primary" onclick="applyMapping()">OK</button>
+        </div>
+    </div>
+</div>
+<div id="splitModePopup" style="display:none;
+    position:fixed; inset:0; background:rgba(0,0,0,0.4);
+    z-index:3000; align-items:center; justify-content:center;">
+
+  <div style="background:#fff; width:420px; border-radius:8px; padding:16px;">
+    <h3 style="margin-top:0">Select Split Mode</h3>
+
+    <div style="margin-bottom:12px">
+      <b>🔹 5 Fields</b>
+      <ul>
+        <li>Trung Nam EMS P/N</li>
+        <li>Manufacturer P/N</li>
+        <li>Designator Coordinates</li>
+        <li>Memo</li>
+        <li>Q'ty</li>
+      </ul>
+      <button class="btn-ui btn-split" onclick="doSplit(5)">Split with 5 Fields</button>
+    </div>
+
+    <hr>
+
+    <div>
+      <b>🔹 3 Fields</b>
+      <ul>
+        <li>Manufacturer P/N</li>
+        <li>Designator Coordinates</li>
+        <li>Memo</li>
+      </ul>
+      <button class="btn-ui btn-split" onclick="doSplit(3)">Split with 3 Fields</button>
+    </div>
+
+    <div style="text-align:right; margin-top:12px">
+      <button class="btn-ui" onclick="closeSplitMode()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let activeMapMenu = null;
+let closeMenuHandler = null;
+let beforeSMD = 0;
+let beforeTHD = 0;
+
+const fieldColors = {
+    0: "#dbeafe", // TN EMS P/N
+    1: "#fef9c3", // Manufacturer
+    2: "#ffedd5", // Designator
+    3: "#ede9fe", // Memo
+    4: "#dcfce7"  // Qty
+};
+const table = document.getElementById("dataTable");
+const tbody = table.tBodies[0];
+const COL_COUNT = 5;
+
+/* ===== ADD EMPTY ROW ===== */
+function addEmptyRow() {
+    const tr = document.createElement("tr");
+    for (let i = 0; i < COL_COUNT; i++) {
+        const td = document.createElement("td");
+        td.contentEditable = "true";
+        tr.appendChild(td);
+    }
+    tbody.appendChild(tr);
+}
+
+/* ===== AUTO ADD ROW WHEN LAST ROW HAS DATA ===== */
+table.addEventListener("input", () => {
+    const lastRow = tbody.rows[tbody.rows.length - 1];
+    const hasData = [...lastRow.cells].some(td => td.innerText.trim() !== "");
+    if (hasData) addEmptyRow();
+});
+
+/* ===== PASTE VALUE (EXCEL-LIKE) ===== */
+table.addEventListener("paste", function (e) {
+    e.preventDefault();
+
+    const clipboard = e.clipboardData || window.clipboardData;
+    const text = clipboard.getData("text/plain");
+    if (!text) return;
+
+    const rows = text.split(/\r?\n/); // ❗ KHÔNG filter
+    const active = document.activeElement;
+
+    if (!active || active.tagName !== "TD") return;
+
+    const startRow = active.parentElement.rowIndex - 1;
+    const startCol = active.cellIndex;
+
+    /* ===== ENSURE ENOUGH ROWS ===== */
+    while (tbody.rows.length < startRow + rows.length) {
+        addEmptyRow();
+    }
+
+    rows.forEach((rowText, r) => {
+        if (rowText === "" && r === rows.length - 1) return; // Excel bỏ newline cuối
+
+        const cols = rowText.split("\t");
+        const tr = tbody.rows[startRow + r];
+
+        cols.forEach((cellText, c) => {
+            const colIndex = startCol + c;
+            if (colIndex < COL_COUNT) {
+                tr.cells[colIndex].innerText = cellText;
+            }
+        });
+    });
+});
+
+
+/* ===== BUTTON PLACEHOLDERS (WAITING VBA LOGIC) ===== */
+
+function handlingPunctuation() {
+    const table = document.getElementById("dataTable");
+    const tbody = table.tBodies[0];
+
+    // Regex giống VBA
+    const regex = /([A-Za-z]{1,3})(\d{1,4})([A-Za-z]{1,3})(\d)/g;
+
+    // Loop rows (VBA: For i = 2 To lastRow)
+    for (let i = 0; i < tbody.rows.length; i++) {
+        const row = tbody.rows[i];
+
+        const colB = row.cells[1]; // Manufacturer P/N
+        const colD = row.cells[2]; // Designator Coordinates
+
+        if (!colB || !colD) continue;
+        if (colB.innerText.trim() === "") continue;
+
+        let cellValue = colD.innerText;
+
+        /* ===== VBA Substitute equivalents ===== */
+        cellValue = cellValue.replace(/ /g, "");              // Remove spaces
+        cellValue = cellValue.replace(/, /g, ",");             // Remove space after comma
+        cellValue = cellValue.replace(/\. /g, ",");            // ". " → ","
+        cellValue = cellValue.replace(/\./g, "");              // Remove periods
+        cellValue = cellValue.replace(/\uFF0C/g, ",");         // Chinese comma
+        cellValue = cellValue.replace(/\n/g, "");              // Remove CHAR(10)
+
+        /* ===== Trim leading punctuation ===== */
+        while (cellValue.length > 0 && ".,;".includes(cellValue[0])) {
+            cellValue = cellValue.substring(1);
+        }
+
+        /* ===== Trim trailing punctuation ===== */
+        while (cellValue.length > 0 && ".,;".includes(cellValue.slice(-1))) {
+            cellValue = cellValue.slice(0, -1);
+        }
+
+        /* ===== VBA RegExp replacement ===== */
+        cellValue = cellValue.replace(regex, "$1$2,$3$4");
+
+        // Assign back (VBA: Range("D" & i).Value2)
+        colD.innerText = cellValue;
+    }
+    checkTNDesignatorQty();
+    alert("PreProcessing completed");
+}
+function doSplit(mode) {
+    calculateSMD_THD();   // ⭐ thêm dòng này
+    closeSplitMode();
+    splitDataToNewSheet(mode);
+}
+
+function splitDataToNewSheet(mode) {
+    const srcBody = document.getElementById("dataTable").tBodies[0];
+    const splitScreen = document.getElementById("splitScreen");
+    const splitTable = document.getElementById("splitTable");
+    const splitBody = splitTable.tBodies[0];
+
+    splitBody.innerHTML = "";
+
+    // ===== SET HEADER THEO MODE =====
+    let headers = [];
+
+    if (mode === 5) {
+        headers = [
+            "Trung Nam EMS P/N",
+            "Manufacturer P/N",
+            "RefDesignator",
+            "Memo"
+        ];
+    } else {
+        headers = [
+            "Manufacturer P/N",
+            "RefDesignator",
+            "Memo"
+        ];
+    }
+
+    splitTable.tHead.innerHTML = `
+        <tr>${headers.map(h => `<th>${h}</th>`).join("")}</tr>
+    `;
+
+    let totalRows = 0;
+
+    for (let i = 0; i < srcBody.rows.length; i++) {
+        const r = srcBody.rows[i];
+
+        const tnPN = r.cells[0].innerText.trim();
+        const mfPN = r.cells[1].innerText.trim();
+        const ref = r.cells[2].innerText.trim();
+        const memo = r.cells[3].innerText.trim();
+
+        if (!ref) continue;
+
+        ref.split(",").forEach(d => {
+            const tr = document.createElement("tr");
+
+            if (mode === 5) {
+                tr.innerHTML = `
+                    <td>${tnPN}</td>
+                    <td>${mfPN}</td>
+                    <td>${d.trim()}</td>
+                    <td>${memo}</td>
+                `;
+            } else {
+                tr.innerHTML = `
+                    <td>${mfPN}</td>
+                    <td>${d.trim()}</td>
+                    <td>${memo}</td>
+                `;
+            }
+
+            splitBody.appendChild(tr);
+            totalRows++;
+        });
+    }
+
+    splitScreen.style.display = "flex";
+    compareSplitResult();
+    alert("Total Designator after Split: " + (totalRows - 1));
+}
+
+
+function backToMain() {
+    document.getElementById("splitScreen").style.display = "none";
+}
+
+function closeSplit() {
+    document.getElementById("splitScreen").style.display = "none";
+}
+
+/* ===== COPY LIKE EXCEL ===== */
+function copySplit() {
+    const table = document.getElementById("splitTable");
+    let text = "";
+
+    for (const row of table.rows) {
+        let rowData = [];
+        for (const cell of row.cells) {
+            rowData.push(cell.innerText);
+        }
+        text += rowData.join("\t") + "\n";
+    }
+
+    navigator.clipboard.writeText(text);
+    alert("Copied to clipboard");
+}
+
+function dataFormat() {
+    alert("Data Format – VBA logic will be here");
+}
+
+function dataCheck() {
+    // 1️⃣ Before
+    calculateSMD_THD();
+
+    // 2️⃣ After Split
+    const { splitSMD, splitTHD } = calculateSplitSMD_THD();
+
+    document.getElementById("totalSMD_Split").innerText = splitSMD;
+    document.getElementById("totalTHD_Split").innerText = splitTHD;
+
+    // 3️⃣ Compare
+    const ok = splitSMD === beforeSMD && splitTHD === beforeTHD;
+
+    const box = document.getElementById("compareResult");
+    box.innerText = ok ? "OK" : "NG";
+    box.className = "result " + (ok ? "ok" : "ng");
+
+    alert("Data Check completed");
+    highlightMismatchRows();
+}
+
+
+function goToSplitScreen() {
+    document.getElementById("splitScreen").style.display = "flex";
+}
+let excelData = [];
+let columnMap = {}; // {excelColIndex: mainColIndex}
+let fieldUsedBy = {}; 
+// { mainColIndex: excelColIndex }
+
+function openExcel() {
+    document.getElementById("excelInput").click();
+}
+
+document.getElementById("excelInput").addEventListener("change", e => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = evt => {
+        const workbook = XLSX.read(evt.target.result, { type: "binary" });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+
+        // Convert to array
+        let data = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+
+        // BỎ HÀNG 1–5
+        excelData = data.slice(5);
+
+        renderExcelTable();
+        document.getElementById("excelPopup").style.display = "flex";
+    };
+    reader.readAsBinaryString(file);
+});
+function renderExcelTable() {
+    const table = document.getElementById("excelTable");
+    table.innerHTML = "";
+
+    const header = document.createElement("tr");
+    excelData[0].forEach((_, i) => {
+        const th = document.createElement("th");
+        th.innerText = `Column ${i + 1}`;
+        th.oncontextmenu = function (e) {
+    		e.preventDefault();
+    		e.stopImmediatePropagation(); // ⭐ QUAN TRỌNG – FIX DỨT ĐIỂM LỖI
+    	showMapMenu(e, i);
+	};
+
+        header.appendChild(th);
+    });
+    table.appendChild(header);
+
+    excelData.slice(1).forEach(row => {
+        const tr = document.createElement("tr");
+        row.forEach(cell => {
+            const td = document.createElement("td");
+            td.innerText = cell ?? "";
+            tr.appendChild(td);
+        });
+        table.appendChild(tr);
+    });
+}
+function showMapMenu(e, colIndex) {
+    e.preventDefault();
+    e.stopPropagation();
+
+    // Nếu menu đang mở → đóng
+    if (activeMapMenu) {
+        activeMapMenu.remove();
+        activeMapMenu = null;
+        if (closeMenuHandler) {
+            document.removeEventListener("click", closeMenuHandler);
+            closeMenuHandler = null;
+        }
+        return;
+    }
+
+    const th = e.target;
+
+    const menu = document.createElement("div");
+    menu.style.position = "fixed";
+    menu.style.left = e.clientX + "px";
+    menu.style.top = e.clientY + "px";
+    menu.style.background = "#fff";
+    menu.style.border = "1px solid #9aa0a6";
+    menu.style.boxShadow = "0 4px 12px rgba(0,0,0,0.25)";
+    menu.style.zIndex = 4000;
+    menu.style.fontFamily = "Century Gothic, Calibri, Arial, sans-serif";
+    menu.style.fontSize = "10pt";
+    menu.style.borderRadius = "6px";
+    menu.style.overflow = "hidden";
+
+    const options = [
+        "Trung Nam EMS P/N",
+        "Manufacturer P/N",
+        "Designator Coordinates",
+        "Memo",
+        "Q'ty"
+    ];
+
+    options.forEach((opt, idx) => {
+        const item = document.createElement("div");
+        item.innerText = opt;
+        item.style.padding = "8px 14px";
+        item.style.cursor = "pointer";
+        item.style.background = fieldColors[idx];
+
+        item.onmouseenter = () => item.style.filter = "brightness(0.95)";
+        item.onmouseleave = () => item.style.filter = "none";
+
+        item.onclick = (ev) => {
+            ev.stopPropagation(); // 🔴 CỰC KỲ QUAN TRỌNG
+
+            columnMap[colIndex] = idx;
+
+            th.innerText = opt;
+            th.style.background = fieldColors[idx];
+            th.style.fontWeight = "bold";
+
+            const table = document.getElementById("excelTable");
+            [...table.rows].forEach((r, i) => {
+                if (i === 0) return;
+                r.cells[colIndex].style.background = fieldColors[idx];
+            });
+
+            // ✅ ĐÓNG MENU
+            menu.remove();
+            activeMapMenu = null;
+
+            if (closeMenuHandler) {
+                document.removeEventListener("click", closeMenuHandler);
+                closeMenuHandler = null;
+            }
+        };
+
+        menu.appendChild(item);
+    });
+
+    document.body.appendChild(menu);
+    activeMapMenu = menu;
+
+closeMenuHandler = function (ev) {
+    if (!activeMapMenu) return;
+
+    // Nếu click bên trong menu thì KHÔNG đóng
+    if (activeMapMenu.contains(ev.target)) return;
+
+    activeMapMenu.remove();
+    activeMapMenu = null;
+
+    document.removeEventListener("mousedown", closeMenuHandler, true);
+    closeMenuHandler = null;
+};
+
+// dùng CAPTURE để không bị stopPropagation
+setTimeout(() => {
+    document.addEventListener("mousedown", closeMenuHandler, true);
+}, 0);
+
+
+    // Delay để tránh ăn click hiện tại
+    setTimeout(() => {
+        document.addEventListener("click", closeMenuHandler);
+    }, 0);
+
+    // ESC
+   document.addEventListener("keydown", function escHandler(ev) {
+    if (ev.key === "Escape" && activeMapMenu) {
+        activeMapMenu.remove();
+        activeMapMenu = null;
+
+        document.removeEventListener("mousedown", closeMenuHandler, true);
+        closeMenuHandler = null;
+
+        document.removeEventListener("keydown", escHandler);
+    }
+});
+
+}
+
+
+
+function applyMapping() {
+    tbody.innerHTML = "";
+
+    // ⚠️ BỎ DÒNG 0 (HEADER EXCEL)
+    excelData.slice(1).forEach(row => {
+        const tr = document.createElement("tr");
+
+        for (let i = 0; i < COL_COUNT; i++) {
+            const td = document.createElement("td");
+            td.contentEditable = "true";
+
+            const excelCol = Object.keys(columnMap)
+                .find(k => columnMap[k] === i);
+
+            td.innerText = excelCol !== undefined ? row[excelCol] ?? "" : "";
+
+            tr.appendChild(td);
+        }
+
+        tbody.appendChild(tr);
+    });
+
+    addEmptyRow();
+    closeExcel();
+}
+
+
+function closeExcel() {
+    document.getElementById("excelPopup").style.display = "none";
+}
+function calculateSMD_THD() {
+    let totalSMD = 0;
+    let totalTHD = 0;
+
+    for (let i = 0; i < tbody.rows.length; i++) {
+        const row = tbody.rows[i];
+        const pn = row.cells[0].innerText.trim();
+        const qtyText = row.cells[4].innerText.trim();
+        const qty = parseInt(qtyText, 10);
+
+        if (!Number.isInteger(qty) || qty === 0) continue;
+
+        if (pn.startsWith("TN01")) totalSMD += qty;
+        if (pn.startsWith("TN02")) totalTHD += qty;
+    }
+
+    beforeSMD = totalSMD;
+    beforeTHD = totalTHD;
+
+    document.getElementById("totalSMD").innerText = totalSMD;
+    document.getElementById("totalTHD").innerText = totalTHD;
+}
+function calculateSplitSMD_THD() {
+    let splitSMD = 0;
+    let splitTHD = 0;
+
+    const rows = document
+        .getElementById("splitTable")
+        .tBodies[0].rows;
+
+    for (let r of rows) {
+        const pn = r.cells[0].innerText.trim();
+
+        if (pn.startsWith("TN01")) splitSMD++;
+        if (pn.startsWith("TN02")) splitTHD++;
+    }
+
+    return { splitSMD, splitTHD };
+}
+function compareSplitResult() {
+    const { splitSMD, splitTHD } = calculateSplitSMD_THD();
+
+    const smdOK = splitSMD === beforeSMD;
+    const thdOK = splitTHD === beforeTHD;
+
+    const result = smdOK && thdOK ? "OK" : "NG";
+
+    document.getElementById("chkSMD_Before").innerText = beforeSMD;
+    document.getElementById("chkSMD_After").innerText = splitSMD;
+
+    document.getElementById("chkTHD_Before").innerText = beforeTHD;
+    document.getElementById("chkTHD_After").innerText = splitTHD;
+
+    const resultBox = document.getElementById("splitResult");
+    resultBox.innerText = result;
+    resultBox.className = "result " + (result === "OK" ? "ok" : "ng");
+}
+
+function openSplitMode() {
+    document.getElementById("splitModePopup").style.display = "flex";
+}
+
+function closeSplitMode() {
+    document.getElementById("splitModePopup").style.display = "none";
+}
+function highlightMismatchRows() {
+
+    const mainBody = document.getElementById("dataTable").tBodies[0];
+    const splitBody = document.getElementById("splitTable").tBodies[0];
+
+    // Clear highlight cũ
+    [...mainBody.rows].forEach(r => r.classList.remove("row-mismatch"));
+    [...splitBody.rows].forEach(r => r.classList.remove("split-mismatch"));
+
+    /* ===== 1️⃣ Đếm split theo P/N ===== */
+    const splitCount = {};
+
+    [...splitBody.rows].forEach(r => {
+        const pn = r.cells[0].innerText.trim(); // Trung Nam EMS P/N
+        if (!pn) return;
+        splitCount[pn] = (splitCount[pn] || 0) + 1;
+    });
+
+    /* ===== 2️⃣ So với Main Screen ===== */
+    [...mainBody.rows].forEach(r => {
+        const pn = r.cells[0].innerText.trim();
+        const qty = parseInt(r.cells[4].innerText.trim(), 10);
+
+        if (!pn || isNaN(qty) || qty <= 0) return;
+        if (!pn.startsWith("TN01") && !pn.startsWith("TN02")) return;
+
+        const afterSplit = splitCount[pn] || 0;
+
+        if (afterSplit !== qty) {
+            // 👉 Highlight dòng Main
+            r.classList.add("row-mismatch");
+
+            // 👉 Highlight dòng Split liên quan
+            [...splitBody.rows].forEach(sr => {
+                if (sr.cells[0].innerText.trim() === pn) {
+                    sr.classList.add("split-mismatch");
+                }
+            });
+        }
+    });
+}
+function checkTNDesignatorQty() {
+    const tbody = document.getElementById("dataTable").tBodies[0];
+
+    [...tbody.rows].forEach(row => {
+        const pn = row.cells[0].innerText.trim();
+        const designator = row.cells[2].innerText.trim();
+        const qtyCell = row.cells[4];
+        const qtyText = qtyCell.innerText.trim();
+
+        // RESET
+        row.style.background = "";
+        qtyCell.classList.remove("qty-error");
+        qtyCell.removeAttribute("data-comment");
+
+        // ===== FILTER =====
+        if (!(pn.startsWith("TN01") || pn.startsWith("TN02"))) return;
+        if (!designator) return;
+
+        const qty = parseInt(qtyText, 10);
+        if (!Number.isInteger(qty) || qty === 0) return;
+
+        // ===== COUNT DESIGNATOR =====
+        const count = (designator.match(/,/g) || []).length + 1;
+
+        // ===== COMPARE =====
+        if (count !== qty) {
+            // Highlight row
+            row.style.background = "#fde9d9";
+
+            // Mark Q'ty cell
+            qtyCell.classList.add("qty-error");
+            qtyCell.setAttribute(
+                "data-comment",
+                `Designator count = ${count}, Q'ty = ${qty}`
+            );
+        }
+    });
+}
+
+
+</script>
+
+</body>
+</html>
